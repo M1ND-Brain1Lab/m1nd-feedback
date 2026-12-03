@@ -5,7 +5,7 @@
 const MAX_TITLE = 200;
 const MAX_BODY = 10000;
 const MAX_VERSION = 100;
-const RATE_LIMIT = 5; // reports per address...
+const DEFAULT_RATE_LIMIT = 5; // reports per address...
 const RATE_WINDOW_MS = 10 * 60 * 1000; // ...in 10 minutes (per warm instance)
 
 const hits = new Map(); // address -> timestamps of recent reports
@@ -40,7 +40,20 @@ function clientAddress(req) {
   return req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown';
 }
 
+// RATE_LIMIT_PER_ADDRESS overrides the default; 0 turns the limit off. Off
+// when the function sits behind brain1lab.com's forwarding, which replaces
+// every caller's address with its own: there the site's Firewall rule limits
+// each address instead.
+function rateLimit() {
+  const raw = process.env.RATE_LIMIT_PER_ADDRESS;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_RATE_LIMIT;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : DEFAULT_RATE_LIMIT;
+}
+
 function rateLimited(address) {
+  const limit = rateLimit();
+  if (limit === 0) return false;
   const now = Date.now();
   const recent = (hits.get(address) || []).filter((t) => now - t < RATE_WINDOW_MS);
   recent.push(now);
@@ -50,7 +63,7 @@ function rateLimited(address) {
       if (times.every((t) => now - t >= RATE_WINDOW_MS)) hits.delete(key);
     }
   }
-  return recent.length > RATE_LIMIT;
+  return recent.length > limit;
 }
 
 // "@name" gets a zero-width space after the "@" so a report cannot notify
