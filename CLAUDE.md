@@ -186,10 +186,13 @@ build step, no dependencies, and a `package.json` with `"type": "module"` and
 `"engines": { "node": "22.x" }`. Keep it that way: adding a dependency or a
 build step is a decision for a plan of its own.
 
-**The address never changes once a build ships.** Installed builds cannot be
-updated and call it forever, so keep the Vercel project and its domain. If the
-domain ever has to move, the app's endpoint constant changes in the same
-release.
+**The address never changes once a build ships.** The app and the support
+page call `https://brain1lab.com/m1nd/support/feedback`, which the website
+(`Brain1-Team/brain1lab.com`, `next.config.ts`) forwards to this project.
+Installed builds cannot be updated and call it forever, so keep the
+forwarding, the Vercel project and its domain. If any of them has to move,
+the app's endpoint constant, the support page and the forwarding change in
+the same release.
 
 **Privacy:** feedback goes into a GitHub issue, so the app must tell the user
 not to include personal or health information, and the request carries no
